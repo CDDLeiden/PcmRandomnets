@@ -340,6 +340,7 @@ def run(n_epochs, max_lr=1e-3, layers=None, split='random',
                     None,
                     monitor=None
                 )
+                estimator = model_fit
             end_fit = time.time()
             time_fit = end_fit - start_fit
             print(f"Time to fit the model: {end_fit - start_fit}")
