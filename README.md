@@ -7,17 +7,16 @@ python analyze_results.py
 
 ## Conda environment
 
-The experiments run against **QSPRpred's `dev` branch on GitHub** (CDDLeiden/QSPRpred), installed as an editable checkout. `requirements-lock.txt` in the repository root is the frozen environment the results were produced with. QSPRpred itself is an editable install at a fixed commit, so rebuilding from it pins the library as well as its dependencies:
+The experiments use **QSPRpred 3.3.0** from PyPI (CDDLeiden/QSPRpred), which provides the Randomnets model, the `DataFrameDescriptorSet` used to join the fingerprints, physchem and protein descriptors, and the `HiddenSizesFullyConnected` network used for the DNN. The Randomnets model wraps the [RandomNets](https://github.com/EBjerrum/RandomNets) package; RandomNets is not on PyPI, so it is installed from GitHub at a fixed commit. `requirements-lock.txt` in the repository root is the frozen environment:
 ```
--e git+https://github.com/CDDLeiden/QSPRpred.git@dda37a341a398195ae93b1e452821c2211a40e8b#egg=qsprpred
+qsprpred==3.3.0
+randomnets @ git+https://github.com/EBjerrum/RandomNets.git@68e13127fd2723c07016bfe3fe85049d27ebfafe
 ```
-
-There is a dependency conflict in the current dev version of QSPRpred: `ml2json`'s metadata caps `scikit-learn` at 1.4.0, while `papyrus_scripts` forces numpy 2, which needs `scikit-learn >= 1.4.2`. Because the lock file already pins every version, install it with `--no-deps` so pip does not re-resolve (and crash on) that conflict:
 
 ```bash
 conda create -n PcmRandomnets python=3.11 -y
 conda activate PcmRandomnets
-pip install -r requirements-lock.txt --no-deps
+pip install -r requirements-lock.txt
 ```
 
 Or, build the environment from scratch (this resolves against current PyPI, so it approximates rather than exactly reproduces the version table below):
@@ -29,21 +28,17 @@ conda activate PcmRandomnets
 # CUDA build first, so the [deep] extra does not pull a CPU-only wheel
 pip install torch --index-url https://download.pytorch.org/whl/cu124
 
-git clone -b dev https://github.com/CDDLeiden/QSPRpred.git ~/Projects/github/QSPRpred
-pip install -e "~/Projects/github/QSPRpred[deep,extra]"
+pip install "qsprpred[deep,extra,randomnets]==3.3.0"
 
-# not declared by QSPRpred; needed by the Lightning Randomnets model and its logger
-pip install pytorch_lightning tensorboard
-
-# No --no-deps here: pip resolves the full tree, which pulls an older scikit-learn to
-# satisfy ml2json's stale cap, so force it back up to the version numpy 2 requires
-pip install -U "scikit-learn>=1.4.2"
+# not on PyPI; the [randomnets] extra above installs its other dependencies
+pip install git+https://github.com/EBjerrum/RandomNets.git
 ```
 
 | | Version |
 |---|---|
 | Python | 3.11 |
-| QSPRpred | `dev` @ `dda37a341a398195ae93b1e452821c2211a40e8b` |
+| QSPRpred | 3.3.0 |
+| RandomNets | `main` @ `68e13127fd2723c07016bfe3fe85049d27ebfafe` |
 | torch | 2.6.0+cu124 |
 | numpy | 2.4.6 |
 | pandas | 3.0.3 |
