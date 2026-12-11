@@ -30,12 +30,9 @@ TEMPORAL_CUTOFF = {"original_bth": 2012, "chembl35": 2020}
 # original_bth keeps the fixed 70/30 split shipped with the BtH data; chembl35 is
 # re-split per target (75/25) after collapsing duplicate compound-target pairs.
 RANDOM_SPLIT_TITLE = {"original_bth": "Fixed 70/30 split", "chembl35": "Random split (75/25)"}
-# Colourblind-safe qualitative colours (Okabe-Ito): sky blue / vermillion / green.
-# Sky blue is clearly lighter (CIELAB L* 70) than vermillion and green (54, 58),
-# so the minority test-only / both points stand out against the train-only bulk.
-# Vermillion rather than red so the blue+other overlap blends to a neutral tone
-# instead of a purple that could be mistaken for a category.
-CAT_COLORS = {"train-only": "#56B4E9", "test-only": "#D55E00", "both": "#009E73"}
+# Grayscale, darkest for the test split: the minority test-only points stand out
+# against the light train-only bulk, with "both" in between.
+CAT_COLORS = {"train-only": "#C8C8C8", "test-only": "#000000", "both": "#808080"}
 DATASET_NAMES = {"original_bth": "Original BtH", "chembl35": "ChEMBL 35"}
 # The figure is drawn at the manuscript's text width and included at
 # \linewidth, so this is the printed font size, a little below the 11 pt

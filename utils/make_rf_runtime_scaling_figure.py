@@ -24,7 +24,7 @@ OUTPUT = os.path.join(ROOT, "output", "rf_runtime_scaling.png")
 DATASET = "chembl35"
 FP_SIZE = 4096
 SPLIT = "70-30"
-RF_COLOR = "#5B8FB9"
+RF_COLOR = "black"
 
 def collect(path):
     """Return {n_jobs: runtime_seconds} for the RF n_jobs sweep."""
@@ -38,7 +38,8 @@ def collect(path):
             if int(row["replicate"]) != 0:
                 continue
             params = json.loads(row["params"])
-            if params.get("split") != SPLIT or "n_jobs" not in params:
+            if (params.get("split") != SPLIT or "n_jobs" not in params
+                    or params.get("shuffle_pdesc")):
                 continue
             runtimes[int(params["n_jobs"])] = float(row["runtime"])
     return runtimes

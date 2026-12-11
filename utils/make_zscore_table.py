@@ -4,7 +4,7 @@ experiments. Each model -> combined score = mean(global, per-target) for MCC &
 BEDROC on Random and Temporal splits. Z computed jointly across ALL models per
 column (sums to zero). Average = mean of the 4 column z-scores; SEM = std/sqrt(4).
 
-Emits a LaTeX table (best value per column in italics) and prints it for review.
+Emits a LaTeX table (best value per column in bold) and prints it for review.
 """
 import numpy as np
 import openpyxl
@@ -62,6 +62,7 @@ def main():
     comb = Z.mean(1)
     sem = Z.std(1, ddof=1) / np.sqrt(Z.shape[1])
     best = Z.argmax(0)
+    best_avg = comb.argmax()
 
     print(f"{'Method':16s} " + " ".join(f"{c:>15s}" for c in COLS) + f" {'Avg':>7s} {'SEM':>6s}")
     for i, n in enumerate(names):
@@ -78,7 +79,7 @@ def main():
                  "z-scores per experiment, for the original Beyond-the-Hype models together with "
                  "the new 4096-feature experiments (RF, DNN and RandomNets). Each entry is the "
                  "combined (global and per-target) z-score, computed jointly across all methods per "
-                 "column so that each column sums to zero. In italics the best performance per column "
+                 "column so that each column sums to zero. In bold the best performance per column "
                  "is highlighted.}")
     lines.append("\\label{tab:zscores}")
     lines.append("\\begin{tabular}{lcccccc}")
@@ -95,8 +96,9 @@ def main():
             # A z-score that rounds to zero from below prints as "-0.00", which
             # reads as a typo
             s = f"{Z[i,j]:.2f}".replace("-0.00", "0.00")
-            cells.append(f"\\textit{{{s}}}" if best[j] == i else s)
-        row = f"{label} & " + " & ".join(cells) + f" & {comb[i]:.2f} & {sem[i]:.2f} \\\\"
+            cells.append(f"\\textbf{{{s}}}" if best[j] == i else s)
+        avg = f"\\textbf{{{comb[i]:.2f}}}" if i == best_avg else f"{comb[i]:.2f}"
+        row = f"{label} & " + " & ".join(cells) + f" & {avg} & {sem[i]:.2f} \\\\"
         lines.append(row)
     lines.append("\\bottomrule")
     lines.append("\\end{tabular}")

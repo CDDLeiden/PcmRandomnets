@@ -1,5 +1,5 @@
 """
-MCC/BEDROC figures per dataset (the paper's Figure with the paired blue/red
+MCC/BEDROC figures per dataset (the paper's Figure with the paired light/dark
 bars; the paper shows the CHEMBL35 one).
 
 Reads output/results_randomnets_beyond_the_hype.xlsx (Sheet1) and, for each
@@ -30,9 +30,9 @@ LABELS = {
     "Randomnets (1 layer)": "RN (1 layer)",
     "Randomnets (2 layers)": "RN (2 layers)",
 }
-# Blue for MCC, red for BEDROC.
-MCC_COLOR = "#4F81BD"
-BEDROC_COLOR = "#C0504D"
+# Light gray for MCC, dark gray for BEDROC.
+MCC_COLOR = "#D9D9D9"
+BEDROC_COLOR = "#595959"
 
 DATASETS = {"Original BTH": "original_bth", "CHEMBL35": "chembl35"}
 SPLITS = ["Random", "Temporal"]
@@ -97,7 +97,7 @@ def plot_split(ax, splitdata, mcc_range, bedroc_range):
 
     ax2 = ax.twinx()
 
-    ebar = dict(ecolor="dimgray", elinewidth=1.0, capsize=3)
+    ebar = dict(ecolor="black", elinewidth=1.0, capsize=3)
     ax.bar(x - width / 2, [splitdata[a][0] for a in present], width,
            yerr=[splitdata[a][1] for a in present], color=MCC_COLOR,
            edgecolor="black", linewidth=0.6, error_kw=ebar)
