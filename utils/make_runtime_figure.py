@@ -22,11 +22,12 @@ LABELS = {
     "Randomnets (1 layer)": "RN (1 layer)",
     "Randomnets (2 layers)": "RN (2 layers)",
 }
+# Grayscale, darkest for RN (2 layers).
 COLORS = {
-    "RandomForest": "#5B8FB9",
-    "DNN": "#E07B39",
-    "Randomnets (1 layer)": "#6FB07F",
-    "Randomnets (2 layers)": "#B96FB0",
+    "RandomForest": "#F0F0F0",
+    "DNN": "#C0C0C0",
+    "Randomnets (1 layer)": "#8C8C8C",
+    "Randomnets (2 layers)": "#333333",
 }
 DATASETS = {"Original BTH": "Original BtH", "CHEMBL35": "ChEMBL 35"}
 SPLITS = ["Random", "Temporal"]

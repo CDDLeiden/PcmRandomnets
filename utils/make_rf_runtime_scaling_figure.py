@@ -24,7 +24,7 @@ OUTPUT = os.path.join(ROOT, "output", "rf_runtime_scaling.png")
 DATASET = "chembl35"
 FP_SIZE = 4096
 SPLIT = "70-30"
-RF_COLOR = "#5B8FB9"
+RF_COLOR = "black"
 
 def collect(path):
     """Return {n_jobs: runtime_seconds} for the RF n_jobs sweep."""

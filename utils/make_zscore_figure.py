@@ -56,7 +56,7 @@ def make_zscore_figure():
     new_s   = [is_new[i] for i in order]
 
     ### FIGURE ###
-    COL_ORIG, COL_NEW = "#5B8FB9", "#E07B39"
+    COL_ORIG, COL_NEW = "#D9D9D9", "#595959"
     fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 5.0), layout="constrained")
 
     y = np.arange(len(names_s))
@@ -64,7 +64,7 @@ def make_zscore_figure():
         y, comb_s, xerr=sem_s,
         color=[COL_NEW if n else COL_ORIG for n in new_s],
         edgecolor="black", linewidth=0.6,
-        error_kw=dict(ecolor="0.3", capsize=3, lw=1),
+        error_kw=dict(ecolor="black", capsize=3, lw=1),
     )
     ax.set_yticks(y)
     ax.set_yticklabels(names_s)
