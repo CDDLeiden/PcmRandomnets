@@ -18,9 +18,12 @@ import warnings
 import pandas as pd
 import torch
 from qsprpred.data import QSPRTable
+from qsprpred.data.descriptors.sets import DataFrameDescriptorSet
 from qsprpred.data.processing.pipeline import DatasetPipeline
 from qsprpred.data.sampling.splits import ManualSplit, TemporalSplit
 from qsprpred.extra.gpu.models.dnn import DNNModel
+from qsprpred.extra.gpu.models.neural_network import HiddenSizesFullyConnected
+from qsprpred.extra.gpu.models.randomnets import Randomnets
 from qsprpred.models.early_stopping import EarlyStoppingMode
 
 # Random forests
@@ -31,11 +34,6 @@ from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.metrics import matthews_corrcoef
 from sklearn.model_selection import ShuffleSplit
 
-from qsprpred_ext import (
-    HiddenSizesFullyConnected,
-    PCMDataFrameDescriptorSet,
-    Randomnets,
-)
 from utils.column_scaler import ColumnScaler
 from utils.csv_append import append_row
 from utils.mcc_threshold_scorer import MccThresholdScorer, as_1d
@@ -66,7 +64,6 @@ def get_model(algorithm, i, parameters, task):
         return Randomnets(
             base_dir='./output/models',
             name=f'RandomnetsBthModel_{i}',
-            target_column='BIOACT_PCHEMBL_VALUE',
             parameters=rn_params,
             random_state=42 + i,
             patience=-1,
@@ -161,9 +158,9 @@ def getDataset(data_dir, task='REGRESSION', fp_size=256, physchem='full'):
               f'(e.g. {cdesc_df["CMP_CHEMBL_ID"].iloc[0]!r}). Fix the source file.',
               file=sys.stderr)
         cdesc_df['CMP_CHEMBL_ID'] = 'CHEMBL' + cdesc_df['CMP_CHEMBL_ID']
-    fps_descriptors = PCMDataFrameDescriptorSet(fps_df, joining_cols=['CMP_CHEMBL_ID'])
-    pdesc_descriptors = PCMDataFrameDescriptorSet(pdesc_df, joining_cols=['TGT_CHEMBL_ID'])
-    cdesc_descriptors = PCMDataFrameDescriptorSet(cdesc_df, joining_cols=['CMP_CHEMBL_ID'])
+    fps_descriptors = DataFrameDescriptorSet(fps_df, joining_cols=['CMP_CHEMBL_ID'])
+    pdesc_descriptors = DataFrameDescriptorSet(pdesc_df, joining_cols=['TGT_CHEMBL_ID'])
+    cdesc_descriptors = DataFrameDescriptorSet(cdesc_df, joining_cols=['CMP_CHEMBL_ID'])
     dataset.addDescriptors([fps_descriptors, pdesc_descriptors, cdesc_descriptors])
 
     return dataset
