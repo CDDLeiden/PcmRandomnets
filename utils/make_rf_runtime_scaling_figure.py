@@ -38,7 +38,8 @@ def collect(path):
             if int(row["replicate"]) != 0:
                 continue
             params = json.loads(row["params"])
-            if params.get("split") != SPLIT or "n_jobs" not in params:
+            if (params.get("split") != SPLIT or "n_jobs" not in params
+                    or params.get("shuffle_pdesc")):
                 continue
             runtimes[int(params["n_jobs"])] = float(row["runtime"])
     return runtimes

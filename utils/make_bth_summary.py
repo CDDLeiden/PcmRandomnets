@@ -12,7 +12,8 @@ and writes:
 
 The Randomnets numbers are reported for 25 epochs only (the 50-epoch runs are
 not reported). Any (model, dataset, split, fp_size) combination with no matching
-run is written as N/A. Also skips the no-ensemble and rf scaling sweep runs.
+run is written as N/A. Also skips the no-ensemble, rf scaling sweep and
+protein-descriptor shuffling runs.
 
 Entrypoint: ``generate_summary()``
 """
@@ -125,6 +126,8 @@ def _make_key(model_id, dataset, fp_size, params):
     if kind is None:
         return None
     if params.get('physchem', PARAMS_PHYSCHEM) != PARAMS_PHYSCHEM:
+        return None
+    if params.get('shuffle_pdesc'):
         return None
     split = params.get('split')
     if kind == 'rn':
