@@ -15,6 +15,7 @@ import statistics
 import time
 import warnings
 
+import numpy as np
 import pandas as pd
 import torch
 from qsprpred.data import QSPRTable
@@ -165,6 +166,12 @@ def getDataset(data_dir, task='REGRESSION', fp_size=256, physchem='full'):
 
     return dataset
 
+def predict_regression(model, X, estimator):
+    """Clip predicted pChEMBL value at 0, since very negative values
+    can unjustifiably tank a model's R2 score
+    """
+    return np.clip(model.predict(X, estimator), 0, None)
+
 def mcc_per_target_classification(model, estimator, dataset, split, scaler):
     X = dataset.getDescriptors()
     y = dataset.getTargets()
@@ -197,7 +204,7 @@ def mcc_per_target_regression(model, estimator, dataset, split, scaler):
         X_test = X.loc[test_index].copy()
         y_test = y.loc[test_index]
         X_test, y_test = scaler.transform(X_test, y_test)
-        y_pred_all = pd.Series(model.predict(X_test, estimator).squeeze(), index=X_test.index)
+        y_pred_all = pd.Series(predict_regression(model, X_test, estimator).squeeze(), index=X_test.index)
         for tgt, tgt_idx in tgt_col.loc[test_index].groupby(tgt_col).groups.items():
             idx = test_index.intersection(tgt_idx)
             if len(idx) == 0:
@@ -219,7 +226,7 @@ def bedroc_per_target_regression(model, estimator, dataset, split, scaler):
         X_test = X.loc[test_index].copy()
         y_test = y.loc[test_index]
         X_test, y_test = scaler.transform(X_test, y_test)
-        y_pred_all = pd.Series(model.predict(X_test, estimator).squeeze(), index=X_test.index)
+        y_pred_all = pd.Series(predict_regression(model, X_test, estimator).squeeze(), index=X_test.index)
         for tgt, tgt_idx in tgt_col.loc[test_index].groupby(tgt_col).groups.items():
             idx = test_index.intersection(tgt_idx)
             if len(idx) == 0:
@@ -344,7 +351,10 @@ def run(n_epochs, max_lr=1e-3, layers=None, split='random',
             end_fit = time.time()
             time_fit = end_fit - start_fit
             print(f"Time to fit the model: {end_fit - start_fit}")
-            test_preds = model.predict(X_test, estimator)
+            if task == 'REGRESSION':
+                test_preds = predict_regression(model, X_test, estimator)
+            else:
+                test_preds = model.predict(X_test, estimator)
             if DEBUG:
                 tc_keys = dataset.getDF().loc[X_test.index, 'TC_key']
                 pd.DataFrame({
