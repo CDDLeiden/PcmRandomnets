@@ -55,6 +55,8 @@ PHYSCHEM_SETS = {
     'original': 'fps_cols_original.txt',
 }
 
+SHUFFLE_PDESC_OPTIONS = {'full', 'table'}
+
 def get_model(algorithm, i, parameters, task):
     if algorithm == 'randomnets':
         if task == 'SINGLECLASS':
@@ -100,11 +102,17 @@ def get_model(algorithm, i, parameters, task):
         )
     raise Exception(f'No such model {algorithm}')
 
-def getDataset(data_dir, task='REGRESSION', fp_size=256, physchem='full'):
+def getDataset(data_dir, task='REGRESSION', fp_size=256, physchem='full', shuffle_pdesc=None):
     if physchem not in PHYSCHEM_SETS:
         raise Exception(f'No such physchem descriptor set {physchem!r}; '
                         f'expected one of {sorted(PHYSCHEM_SETS)}')
+    if shuffle_pdesc is not None and shuffle_pdesc not in SHUFFLE_PDESC_OPTIONS:
+        raise Exception(f'No such pdesc shuffling option {shuffle_pdesc!r}; '
+                        f'expected one of {sorted(SHUFFLE_PDESC_OPTIONS)}')
     data = pd.read_csv(f'{data_dir}/compounds_with_smiles_and_split2.csv')
+    data['PDESC_TGT_ID'] = data['TGT_CHEMBL_ID']
+    if shuffle_pdesc == 'full':
+        data['PDESC_TGT_ID'] = data['TGT_CHEMBL_ID'].sample(frac=1, random_state=42).to_numpy()
     path = f'{data_dir}/parsed_compounds.csv'
     data.to_csv(path)
     # Make sure that datasets are identifiable by name
@@ -151,6 +159,14 @@ def getDataset(data_dir, task='REGRESSION', fp_size=256, physchem='full'):
         fps_df['CMP_CHEMBL_ID'] = 'CHEMBL' + fps_df['CMP_CHEMBL_ID']
     pdesc_df = pd.read_csv(f'{data_dir}/Protein_Descriptors_50_sections.txt', sep='\t')
     pdesc_df = pdesc_df[pdesc_df.columns.intersection(fps_cols + ['TGT_CHEMBL_ID'])]
+    if shuffle_pdesc == 'table':
+        # Ensure pdesc_df only covers proteins that are actually in the dataset before shuffling
+        # This to prevent descriptors from proteins that are not in the set being assigned to a target
+        pdesc_df = pdesc_df[pdesc_df['TGT_CHEMBL_ID'].isin(data['TGT_CHEMBL_ID'])]
+        pdesc_df = pdesc_df.copy()
+        pdesc_df['TGT_CHEMBL_ID'] = pdesc_df['TGT_CHEMBL_ID'].sample(frac=1, random_state=42).to_numpy()
+    pdesc_df = pdesc_df.rename(columns={'TGT_CHEMBL_ID': 'PDESC_TGT_ID'})
+
     cdesc_df = pd.read_csv(f'{data_dir}/compound_additional_physchem_features.txt', sep='\t', low_memory=False)
     cdesc_df = cdesc_df[cdesc_df.columns.intersection(fps_cols + ['CMP_CHEMBL_ID'])]
     cdesc_df['CMP_CHEMBL_ID'] = cdesc_df['CMP_CHEMBL_ID'].astype(str)
@@ -160,7 +176,7 @@ def getDataset(data_dir, task='REGRESSION', fp_size=256, physchem='full'):
               file=sys.stderr)
         cdesc_df['CMP_CHEMBL_ID'] = 'CHEMBL' + cdesc_df['CMP_CHEMBL_ID']
     fps_descriptors = DataFrameDescriptorSet(fps_df, joining_cols=['CMP_CHEMBL_ID'])
-    pdesc_descriptors = DataFrameDescriptorSet(pdesc_df, joining_cols=['TGT_CHEMBL_ID'])
+    pdesc_descriptors = DataFrameDescriptorSet(pdesc_df, joining_cols=['PDESC_TGT_ID'])
     cdesc_descriptors = DataFrameDescriptorSet(cdesc_df, joining_cols=['CMP_CHEMBL_ID'])
     dataset.addDescriptors([fps_descriptors, pdesc_descriptors, cdesc_descriptors])
 
@@ -244,7 +260,8 @@ def bedroc_per_target_regression(model, estimator, dataset, split, scaler):
 def run(n_epochs, max_lr=1e-3, layers=None, split='random',
         algorithm='randomnets', task='REGRESSION', n_nns=25,
         mask_thr=0.5, fp_size=256, data_dir='./data/original_bth',
-        physchem='full', patience=200, batch_size=None, n_jobs=None):
+        physchem='full', patience=200, batch_size=None, n_jobs=None,
+        shuffle_pdesc=None):
     if layers is None:
         layers = [1024]
     if batch_size is None:
@@ -254,7 +271,7 @@ def run(n_epochs, max_lr=1e-3, layers=None, split='random',
     os.makedirs("./output/models", exist_ok=True)
 
     print(f'[{time.strftime("%H:%M:%S")}] 1. Prepare the dataset ({data_dir})')
-    dataset = getDataset(data_dir, task, fp_size, physchem)
+    dataset = getDataset(data_dir, task, fp_size, physchem, shuffle_pdesc)
 
     for i in range(3):
         all_cols = list(dataset.getDescriptors().columns)
@@ -267,6 +284,7 @@ def run(n_epochs, max_lr=1e-3, layers=None, split='random',
                 'n_jobs': n_jobs,
                 'split': split,
                 'physchem': physchem,
+                'shuffle_pdesc': shuffle_pdesc,
             }
         else:
             parameters = {
@@ -278,6 +296,7 @@ def run(n_epochs, max_lr=1e-3, layers=None, split='random',
                 'mask_thr': mask_thr,
                 'physchem': physchem,
                 'batch_size': batch_size,
+                'shuffle_pdesc': shuffle_pdesc,
             }
             if algorithm == 'dnn':
                 # The Lightning Randomnets is constructed with patience=-1 (no early
@@ -436,17 +455,20 @@ def run_config(cfg, split_override=None):
     n_jobs_values = cfg.pop('n_jobs', [None])
     if not isinstance(n_jobs_values, list):
         n_jobs_values = [n_jobs_values]
+    shuffle_pdesc_values = cfg.pop('shuffle_pdesc', [None])
+    if not isinstance(shuffle_pdesc_values, list):
+        shuffle_pdesc_values = [shuffle_pdesc_values]
     from itertools import product
-    for dataset_name, split, n_epochs, fp_size, physchem, batch_size, n_jobs in product(
+    for dataset_name, split, n_epochs, fp_size, physchem, batch_size, n_jobs, shuffle_pdesc in product(
         datasets, splits, n_epochs_values, fp_size_values, physchem_values,
-        batch_size_values, n_jobs_values
+        batch_size_values, n_jobs_values, shuffle_pdesc_values
     ):
         data_dir = f'./data/{dataset_name}'
         print(f'  dataset: {dataset_name}  split: {split}  n_epochs: {n_epochs}  '
               f'fp_size: {fp_size}  physchem: {physchem}  batch_size: {batch_size}  '
-              f'n_jobs: {n_jobs}')
+              f'n_jobs: {n_jobs}  shuffle_pdesc: {shuffle_pdesc}')
         run(**cfg, n_epochs=n_epochs, split=split, fp_size=fp_size, data_dir=data_dir,
-            physchem=physchem, batch_size=batch_size, n_jobs=n_jobs)
+            physchem=physchem, batch_size=batch_size, n_jobs=n_jobs, shuffle_pdesc=shuffle_pdesc)
 
 
 if __name__ == "__main__":
